@@ -120,8 +120,10 @@ def load_items(token, project_id):
 def ensure_phase_field(token, project, phases):
     field = next((f for f in project["fields"]["nodes"] if f.get("name") == "Phase"), None)
     if field:
+        if field.get("dataType") in ("NUMBER", "TEXT"):
+            return field
         if field.get("dataType") != "SINGLE_SELECT":
-            print("WARN: field 'Phase' exists but is not single select; phases skipped")
+            print("WARN: field 'Phase' must be single select, number or text; phases skipped")
             return None
         missing = [p for p in phases if p not in {o["name"] for o in field["options"]}]
         if missing:
@@ -150,6 +152,28 @@ def set_select(token, project_id, item_id, field, opt_id):
     gql(token, """mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){ updateProjectV2ItemFieldValue(
       input:{projectId:$p, itemId:$i, fieldId:$f, value:{singleSelectOptionId:$o}}){ clientMutationId } }""",
         {"p": project_id, "i": item_id, "f": field["id"], "o": opt_id})
+
+
+def set_phase(token, project_id, item_id, field, phase):
+    if not field or not phase:
+        return
+    kind = field.get("dataType")
+    if kind == "SINGLE_SELECT":
+        pid = option_id(field, [phase])
+        if pid:
+            set_select(token, project_id, item_id, field, pid)
+        return
+    if kind == "NUMBER":
+        m = re.search(r"\d+(?:\.\d+)?", phase)
+        if not m:  # e.g. Backlog: no number
+            return
+        value, vtype = float(m.group()), "Float!"
+        key = "number"
+    else:
+        value, vtype, key = phase, "String!", "text"
+    gql(token, """mutation($p:ID!,$i:ID!,$f:ID!,$v:%s){ updateProjectV2ItemFieldValue(
+      input:{projectId:$p, itemId:$i, fieldId:$f, value:{%s:$v}}){ clientMutationId } }""" % (vtype, key),
+        {"p": project_id, "i": item_id, "f": field["id"], "v": value})
 
 
 def main():
@@ -208,9 +232,7 @@ def main():
         elif t["status"] not in warned:
             warned.add(t["status"])
             print(f"WARN: Status has no option for '{t['status']}' (tried {STATUS_NAMES[t['status']]})")
-        pid = option_id(phase_field, [t["phase"]]) if t["phase"] else None
-        if pid:
-            set_select(token, project["id"], item_id, phase_field, pid)
+        set_phase(token, project["id"], item_id, phase_field, t["phase"])
 
     extra = sorted(set(items) - set(seen))
     if extra:
