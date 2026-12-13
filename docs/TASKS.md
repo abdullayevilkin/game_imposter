@@ -13,4 +13,5 @@ Bitən phase-in sətirləri `docs/DONE.md`-yə köçür.
 - [blocked❌] T-004 Susmaya görə neçə imposter? — sual: 6+ oyunçuda 1 yoxsa 2?
 
 ## Phase 2 — Buraxılış
-- [todo] T-006 Raunddan sonra paylaş düyməsi
+- [doing] T-006 Raunddan sonra paylaş düyməsi
+- [todo] T-007 Test kartı: yeni sətir sinxronizasiyası
