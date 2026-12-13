@@ -1,0 +1,24 @@
+name: Sync TASKS.md to Projects
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/TASKS.md
+      - docs/DONE.md
+      - .github/scripts/sync_tasks.py
+  workflow_dispatch:
+
+concurrency: tasks-sync
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync
+        run: python3 .github/scripts/sync_tasks.py
+        env:
+          PROJECTS_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+          PROJECT_OWNER: abdullayevilkin
+          PROJECT_NUMBER: 3
